@@ -11,31 +11,35 @@ jobs:
           sudo apt update
           sudo apt install xfce4 xfce4-goodies tightvncserver git -y
           
-          # إنشاء مجلد الإعدادات وتعيين كلمة المرور (يجب أن تكون 8 أحرف)
+          # 1. إعداد كلمة المرور (يجب أن تكون 8 أحرف لضمان عدم حدوث خطأ)
           mkdir -p ~/.vnc
           echo "mypassword123" | vncpasswd -f > ~/.vnc/passwd
           chmod 600 ~/.vnc/passwd
           
-          # إعداد ملف التشغيل التلقائي للواجهة الرسومية
+          # 2. إعداد ملف تشغيل الواجهة الرسومية
           echo "#!/bin/bash
           xrdb $HOME/.Xresources
           startxfce4 &" > ~/.vnc/xstartup
           chmod +x ~/.vnc/xstartup
           
-          # تشغيل سيرفر الـ VNC
+          # 3. تشغيل سيرفر الـ VNC
           vncserver :1 -geometry 1280x720 -depth 24
 
       - name: Setup noVNC Server
         run: |
+          # 4. تحميل noVNC والملحقات في المسارات الصحيحة
           git clone https://github.com/novnc/noVNC.git ~/noVNC
-          git clone https://github.com/novnc/websockify ~/noVNC/utils/websockify
+          git clone https://github.com/novnc/websockify.git ~/noVNC/utils/websockify
           
-          # تشغيل noVNC في الخلفية
-          nohup ~/noVNC/utils/launch.sh --vnc localhost:5901 --listen 6080 &
+          # 5. إعطاء صلاحية التشغيل للمشغل الجديد
+          chmod +x ~/noVNC/utils/novnc_proxy
+          
+          # 6. تشغيل واجهة المتصفح (noVNC) في الخلفية
+          nohup ~/noVNC/utils/novnc_proxy --vnc localhost:5901 --listen 6080 &
           
           sleep 10
           
-          # فتح نفق (Tunnel) عبر serveo للحصول على رابط خارجي
-          # ملاحظة: سيظهر لك رابط التصفح في مخرجات (Logs) هذا السطر
+          # 7. تشغيل الرابط الخارجي عبر serveo
+          # الرابط سيظهر في الـ Logs بعد تشغيل هذه الخطوة
           ssh -o StrictHostKeyChecking=no -R 80:localhost:6080 serveo.net
           
